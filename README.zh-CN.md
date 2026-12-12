@@ -10,7 +10,7 @@
 
 [English](./README.md) | **简体中文**
 
-https://github.com/user-attachments/assets/cd2aefff-e81e-4040-93fd-33f8548e6809
+https://github.com/user-attachments/assets/b105fd68-394e-4a45-87cb-a115cf8f3619
 
 ---
 
