@@ -10,7 +10,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-![OdinSheet Agent (OSA) — 2026 Q1 Regional Performance Dashboard & Interactive Chart](./docs/assets/osa-preview.png)
+https://github.com/user-attachments/assets/cd2aefff-e81e-4040-93fd-33f8548e6809
 
 ---
 
