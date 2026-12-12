@@ -696,7 +696,14 @@
             lineNo = findOffendingJsLine(code, originalErr?.message);
         }
         if (lineNo > 0 && lineNo <= lines.length) {
-            return `JavaScript SyntaxError at line ${lineNo}: "${lines[lineNo - 1].trim()}" - ${originalErr ? originalErr.message : 'Syntax error'}`;
+            const clip = (s) => {
+                const t = String(s || '').trim();
+                return t.length > 240 ? `${t.slice(0, 237)}...` : t;
+            };
+            const curLine = clip(lines[lineNo - 1]);
+            const prevLine = lineNo > 1 ? clip(lines[lineNo - 2]) : '';
+            const prevCtx = prevLine ? ` (previous line ${lineNo - 1}: "${prevLine}")` : '';
+            return `JavaScript SyntaxError at line ${lineNo}: "${curLine}"${prevCtx} - ${originalErr ? originalErr.message : 'Syntax error'}`;
         }
         return `JavaScript SyntaxError: ${originalErr ? originalErr.message : 'Unknown syntax error'}`;
     }

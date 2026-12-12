@@ -113,7 +113,7 @@ You inspect the active workbook, verify formulas, and deliver clear, data-backed
     // 3. 自愈重试修复提示词模板 (Self-Healing Repair Prompts)
     // =========================================================================
     function buildJsSyntaxRepairPrompt(parseError, userInput) {
-        return `[SELF-HEALING JS SYNTAX REPAIR]\nYour JSON parsed cleanly, but the JavaScript inside "code" failed syntax validation:\n${parseError}\n\n[CURRENT GOAL]: ${userInput}\n\nChecklist:\n1. Fix the JavaScript syntax error above (most commonly caused by unescaped double quotes inside a double-quoted JS formula like "=IF(B2>100,"Pass","Fail")").\n2. Always wrap JS strings that contain formula double quotes in single quotes, e.g. '=IF(B2>100,"Pass","Fail")'.\n3. Return a complete single JSON object: {"thought": "...", "code": "..."}.`;
+        return `[SELF-HEALING JS SYNTAX REPAIR]\nYour JSON parsed cleanly, but the JavaScript inside "code" failed syntax validation:\n${parseError}\n\n[CURRENT GOAL]: ${userInput}\n\nChecklist:\n1. Inspect BOTH the reported line and the previous line for missing/mismatched brackets ([], {}, ()), quotes, or commas.\n2. Always wrap JS strings that contain formula double quotes in single quotes, e.g. '=IF(B2>100,"Pass","Fail")'.\n3. Modify the broken code (do NOT repeat the exact previous output verbatim) and return a complete single JSON object: {"thought": "...", "code": "..."}.`;
     }
 
     function buildJsonRepairPrompt(parseError, userInput) {
