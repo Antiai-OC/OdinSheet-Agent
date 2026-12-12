@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="osa-brand-g" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#535B88"/>
+      <stop offset="56%" stop-color="#8F6E8E"/>
+      <stop offset="100%" stop-color="#C9A3A0"/>
+    </linearGradient>
+  </defs>
+  <path d="M20 0H44C57.5 0 64 6.5 64 20V44C64 57.5 57.5 64 44 64H20C6.5 64 0 57.5 0 44V20C0 6.5 6.5 0 20 0Z" fill="url(#osa-brand-g)"/>
+  <path d="M20 0.75H44C57.05 0.75 63.25 6.95 63.25 20V44C63.25 57.05 57.05 63.25 44 63.25H20C6.95 63.25 0.75 57.05 0.75 44V20C0.75 6.95 6.95 0.75 20 0.75Z" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <rect x="13" y="13" width="38" height="10" rx="3.2" fill="#ffffff"/>
+  <rect x="13" y="27" width="17" height="10" rx="3.2" fill="#ffffff" fill-opacity="0.92"/>
+  <rect x="13" y="41" width="17" height="10" rx="3.2" fill="#ffffff" fill-opacity="0.72"/>
+  <path d="M42.5 27C43.1 33.1 45.7 35.7 51.8 36.3C45.7 36.9 43.1 39.5 42.5 45.6C41.9 39.5 39.3 36.9 33.2 36.3C39.3 35.7 41.9 33.1 42.5 27Z" fill="#ffffff"/>
+  <circle cx="49.8" cy="49.8" r="2.2" fill="#F7E7E2"/>
+</svg>

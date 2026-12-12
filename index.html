@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="font-src 'self' data:;">
+    <title>OdinSheet Agent</title>
+    <meta name="description" content="Free, open-source AI Excel &amp; spreadsheet agent in your browser — 100% local &amp; offline-first. Works with LM Studio, Ollama (gpt-oss-20b), everyday Excel formulas, pivot tables, ECharts, and .xlsx/.xls/.numbers drag-and-drop.">
+    <meta name="keywords" content="AI Excel, open source spreadsheet, local LLM spreadsheet, offline AI spreadsheet, LM Studio, Ollama, gpt-oss-20b, OdinSheet Agent, ECharts, ExcelJS, SheetJS">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#f7f9fb">
+    <meta property="og:site_name" content="OdinSheet Agent (OSA)">
+    <meta property="og:title" content="OdinSheet Agent (OSA) — Free Open-Source AI Excel in Your Browser">
+    <meta property="og:description" content="100% local, offline-first AI spreadsheet powered by OdinSheet. Works with LM Studio, Ollama (gpt-oss-20b), everyday Excel formulas, pivot tables &amp; interactive ECharts.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://osa.101984.xyz/">
+    <meta property="og:image" content="https://101984.xyz/assets/osa-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="OdinSheet Agent (OSA) — Free Open-Source AI Excel in Your Browser">
+    <meta name="twitter:description" content="100% local, offline-first AI spreadsheet. Works with LM Studio, Ollama (gpt-oss-20b), everyday Excel formulas, pivots &amp; ECharts.">
+    <meta name="twitter:image" content="https://101984.xyz/assets/osa-preview.png">
+    <link rel="canonical" href="https://osa.101984.xyz/">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='4' y1='4' x2='60' y2='60' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0%25' stop-color='%23535B88'/%3E%3Cstop offset='56%25' stop-color='%238F6E8E'/%3E%3Cstop offset='100%25' stop-color='%23C9A3A0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M20 0H44C57.5 0 64 6.5 64 20V44C64 57.5 57.5 64 44 64H20C6.5 64 0 57.5 0 44V20C0 6.5 6.5 0 20 0Z' fill='url(%23g)'/%3E%3Crect x='13' y='13' width='38' height='10' rx='3.2' fill='%23fff'/%3E%3Crect x='13' y='27' width='17' height='10' rx='3.2' fill='%23fff' fill-opacity='.92'/%3E%3Crect x='13' y='41' width='17' height='10' rx='3.2' fill='%23fff' fill-opacity='.72'/%3E%3Cpath d='M42.5 27C43.1 33.1 45.7 35.7 51.8 36.3C45.7 36.9 43.1 39.5 42.5 45.6C41.9 39.5 39.3 36.9 33.2 36.3C39.3 35.7 41.9 33.1 42.5 27Z' fill='%23fff'/%3E%3Ccircle cx='49.8' cy='49.8' r='2.2' fill='%23F7E7E2'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="app/odinsheet.css">
+    <link rel="stylesheet" href="app/app.css">
+    <script>
+    (function () {
+        var root = document.documentElement;
+        var cfg = {};
+        try {
+            var raw = localStorage.getItem('odinsheet_ai_config');
+            if (raw) cfg = JSON.parse(raw) || {};
+        } catch (_) {}
+        var isDarkPref = false;
+        try {
+            isDarkPref = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        } catch (_) {}
+        var hasManualTheme = cfg.themeManuallySelected === true || (cfg.themeManuallySelected === undefined && Boolean(cfg.theme));
+        var rawTheme = hasManualTheme && cfg.theme ? cfg.theme : (isDarkPref ? 'dark' : 'blue');
+        var theme = rawTheme === 'warm-dark' ? 'dark' : rawTheme;
+        var bootTheme = theme === 'custom' ? (cfg.customThemeMode === 'dark' ? 'dark' : 'blue') : theme;
+        root.setAttribute('data-theme', bootTheme);
+        var colorMap = { dark: '#1e1e1c', blue: '#edf3fa', green: '#ecf5ef', yellow: '#f8f2e4', purple: '#f3eef9', pink: '#f8eef2', orange: '#f9f0e8', light: '#f7f9fb' };
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta && colorMap[bootTheme]) meta.setAttribute('content', colorMap[bootTheme]);
+        var localeFiles = { 'zh-CN': 'app/locales/zh-CN.js', 'zh-TW': 'app/locales/zh-TW.js', ja: 'app/locales/ja.js', ko: 'app/locales/ko.js', de: 'app/locales/de.js', fr: 'app/locales/fr.js', es: 'app/locales/es.js', pt: 'app/locales/pt.js' };
+        var matchLang = function (v) {
+            var s = String(v || '').trim().toLowerCase().replace(/_/g, '-');
+            if (!s) return null;
+            if (s === 'en' || s.indexOf('en-') === 0) return 'en';
+            if (/^zh-(tw|hk|mo|hant)\b/.test(s)) return 'zh-TW';
+            if (s === 'zh' || s.indexOf('zh-') === 0) return 'zh-CN';
+            var p = s.split('-')[0];
+            return localeFiles[p] ? p : null;
+        };
+        var lang = 'en';
+        if (cfg.langManuallySelected === true && cfg.lang) {
+            lang = matchLang(cfg.lang) || 'en';
+        } else {
+            var navs = (Array.isArray(navigator.languages) && navigator.languages.length > 0) ? navigator.languages : [navigator.language];
+            for (var i = 0; i < navs.length; i++) {
+                var m = matchLang(navs[i]);
+                if (m) { lang = m; break; }
+            }
+        }
+        if (lang !== 'en' && localeFiles[lang]) {
+            root.classList.add('osa-i18n-pending');
+            var link = document.createElement('link');
+            link.rel = 'preload';
+            link.as = 'script';
+            link.href = localeFiles[lang];
+            document.head.appendChild(link);
+            setTimeout(function () { root.classList.remove('osa-i18n-pending'); }, 1500);
+        }
+    })();
+    </script>
+
+    <!-- Vendor scripts (echarts, exceljs, xlsx/SheetJS) are loaded on-demand via OSA.core.loadVendorScript -->
+</head>
+<body>
+    <script>document.body.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') || 'blue');</script>
+    <div id="odinsheet-container" class="odinsheet-container">
+        <div id="odinsheet" class="odinsheet"></div>
+    </div>
+    <div id="ai-sidebar">
+        <button type="button" id="btn-sidebar-collapse" class="sidebar-collapse-handle" data-action="toggle-sidebar-collapse" data-i18n-title="btnCollapseSidebarTitle" data-tooltip="Collapse AI sidebar (Cmd+\)" aria-label="Collapse AI sidebar (Cmd+\)"><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4.5 2.5 8 6 4.5 9.5"/></svg></button>
+        <div class="sidebar-header">
+            <div class="sidebar-topbar">
+                <div class="sidebar-brand" data-tooltip="by OdinCode" aria-label="OdinSheet Agent by OdinCode">
+                    <svg class="sidebar-brand-mark" width="21" height="21" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M20 0H44C57.5 0 64 6.5 64 20V44C64 57.5 57.5 64 44 64H20C6.5 64 0 57.5 0 44V20C0 6.5 6.5 0 20 0Z" fill="var(--btn-bg)"/><rect x="13" y="13" width="38" height="10" rx="3.2" fill="#fff"/><rect x="13" y="27" width="17" height="10" rx="3.2" fill="#fff" fill-opacity=".92"/><rect x="13" y="41" width="17" height="10" rx="3.2" fill="#fff" fill-opacity=".72"/><path d="M42.5 27C43.1 33.1 45.7 35.7 51.8 36.3C45.7 36.9 43.1 39.5 42.5 45.6C41.9 39.5 39.3 36.9 33.2 36.3C39.3 35.7 41.9 33.1 42.5 27Z" fill="#fff"/></svg>
+                    <span class="sidebar-brand-name">OdinSheet <span class="sidebar-brand-sub">Agent</span></span>
+                </div>
+                <div class="sidebar-topbar-controls">
+                    <select id="lang-select" class="topbar-select" aria-label="Language">
+                        <option value="en" selected>English</option>
+                        <option value="zh-CN">简体中文</option>
+                        <option value="zh-TW">繁體中文</option>
+                        <option value="ja">日本語</option>
+                        <option value="ko">한국어</option>
+                        <option value="de">Deutsch</option>
+                        <option value="fr">Français</option>
+                        <option value="es">Español</option>
+                        <option value="pt">Português</option>
+                    </select>
+                    <select id="theme-select" class="topbar-select" aria-label="Theme">
+                        <option value="dark" data-i18n="themeDark">Fireside</option>
+                        <option value="blue" data-i18n="themeBlue" selected>Nordic Mist</option>
+                        <option value="green" data-i18n="themeGreen">Cedar Dew</option>
+                        <option value="yellow" data-i18n="themeYellow">Parchment</option>
+                        <option value="purple" data-i18n="themePurple">Dusk Lilac</option>
+                        <option value="pink" data-i18n="themePink">First Sakura</option>
+                        <option value="orange" data-i18n="themeOrange">Sunset Clay</option>
+                        <option value="light" data-i18n="themeLight">First Snow</option>
+                        <option value="custom" data-i18n="themeCustom">Custom</option>
+                    </select>
+                    <button id="btn-maximize" class="topbar-icon-btn" data-action="toggle-sidebar-max" data-i18n-title="btnMaximizeTitle" title="Maximize/Restore"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+                </div>
+            </div>
+            <div id="custom-theme-bar" class="custom-theme-bar" aria-hidden="true">
+                <input type="range" id="custom-theme-hue" class="custom-theme-slider" min="0" max="360" step="1" value="252" data-i18n-title="customThemeHueTitle" title="Drag slider to customize theme hue" aria-label="Custom theme hue">
+                <div class="custom-theme-input-wrap">
+                    <input type="number" id="custom-theme-readout" class="custom-theme-readout-input" min="0" max="360" step="1" value="252" aria-label="Custom theme hue degree">
+                    <span class="custom-theme-deg" aria-hidden="true">°</span>
+                </div>
+                <button type="button" id="custom-theme-mode-btn" class="custom-theme-mode-btn" data-action="toggle-custom-theme-mode" data-i18n-title="customThemeModeTitle" title="Switch custom theme Light / Dark" aria-label="Switch custom theme Light / Dark"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+            </div>
+            <div class="sidebar-action-bar flex-row">
+                <button id="btn-undo" class="sb-act-btn" data-action="undo" disabled data-i18n-title="btnUndoTitle" title="Undo to previous workbook state (Ctrl+Z)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg><span data-i18n="btnUndo">Undo</span></button>
+                <button id="btn-redo" class="sb-act-btn" data-action="redo" disabled data-i18n-title="btnRedoTitle" title="Redo to next workbook state (Ctrl+Y)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg><span data-i18n="btnRedo">Redo</span></button>
+                <button id="btn-import" class="sb-act-btn" data-action="trigger-upload-excel" data-i18n-title="btnImportTitle" title="Click or drop .xlsx, .xls, .numbers, .ods, .xlsb, .csv, .tsv, .txt, .json files"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span data-i18n="btnImport">Import</span></button>
+                <button id="btn-export" class="sb-act-btn" data-action="export" data-format="excel"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span data-i18n="btnExport">Export</span></button>
+                <button id="btn-clear" class="sb-act-btn sb-act-danger" data-action="open-cache-modal"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span data-i18n="btnClear">Clear</span></button>
+                <input type="file" id="upload-excel" accept=".xlsx,.xlsm,.xlsb,.xls,.numbers,.ods,.csv,.tsv,.txt,.json" style="display:none">
+            </div>
+            <div id="save-status" class="save-status-badge" data-i18n="savedStatus">Saved</div>
+        </div>
+        <div class="sidebar-body">
+            <details id="config-panel" class="config-panel" open>
+                <summary class="config-summary">
+                    <span class="config-summary-left"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span data-i18n="settingsTitle">Engine &amp; Advanced Settings</span></span>
+                    <span id="config-summary-pill" class="config-summary-pill">127.0.0.1</span>
+                </summary>
+                <div class="config-panel-content">
+                    <div class="cfg-field-head">
+                        <div class="cfg-field-left">
+                            <span class="cfg-field-label" data-i18n="apiBaseUrl">API Base URL</span>
+                            <label class="checkbox-label" style="display: flex; align-items: center; gap: 4px; margin-bottom: 0;">
+                                <input type="checkbox" id="ai-useproxy"> <span data-i18n="corsProxy">CORS Proxy</span>
+                            </label>
+                        </div>
+                        <div id="model-profile-bar" class="cfg-profile-dropdown"></div>
+                    </div>
+                    <input type="text" id="ai-baseurl" placeholder="e.g. http://127.0.0.1:1234/v1">
+                    <input type="text" id="ai-proxy-url" data-i18n-placeholder="proxyPlaceholder" placeholder="Proxy URL, e.g. https://xxx.xxx.xxx?url=" style="display: none; margin-top: -4px; font-size: 11px;">
+                    
+                    <label data-i18n="apiKey">API Key</label>
+                    <input type="password" id="ai-apikey" placeholder="sk-...">
+                    <div class="flex-row">
+                        <select id="ai-models" style="flex: 2;"><option value="" data-i18n="waitingFetch">Waiting to fetch...</option></select>
+                        <button type="button" class="cfg-fetch-btn" data-action="fetch-models"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span data-i18n="btnFetch">Fetch</span></button>
+                    </div>
+                    <div class="cfg-row-box" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
+                        <span class="cfg-row-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="tokenLimit">Token Limit (Read Range):</span></span>
+                        <div class="cfg-row-controls">
+                            <input type="number" id="ai-row-limit" class="cfg-mini-num" value="80" min="0" placeholder="∞" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
+                            <span class="cfg-unit" data-i18n="rowLabel">Rows</span>
+                            <input type="number" id="ai-col-limit" class="cfg-mini-num" value="20" min="0" placeholder="∞" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
+                            <span class="cfg-unit" data-i18n="colLabel">Cols</span>
+                        </div>
+                    </div>
+                    <div class="cfg-row-box">
+                        <span class="cfg-row-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg><span data-i18n="chatMemory">Chat Memory:</span></span>
+                        <div class="cfg-row-controls">
+                            <input type="number" id="ai-memory-turns" class="cfg-mini-num" value="10" min="0">
+                            <button type="button" class="cfg-chip-btn" data-action="clear-chat-memory" data-i18n="btnClearLogs">Clear Logs</button>
+                            <button type="button" class="cfg-chip-btn" data-action="export" data-format="md"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg><span data-i18n="btnExportMd">Export MD</span></button>
+                        </div>
+                    </div>
+                    <div class="cfg-prompt-section">
+                        <div class="cfg-prompt-head">
+                            <span class="cfg-row-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg><span data-i18n="promptModeLabel">Prompt &amp; Rules</span></span>
+                            <div class="tabs-bottom cfg-prompt-tabs">
+                                <button type="button" id="prompt-btn-standard" class="tab-btn active" data-action="set-prompt-mode" data-mode="standard"><span data-i18n="promptStandard">Standard</span></button>
+                                <button type="button" id="prompt-btn-custom" class="tab-btn" data-action="set-prompt-mode" data-mode="custom"><span data-i18n="promptCustom">Append Rules</span></button>
+                            </div>
+                        </div>
+                        <div id="ai-custom-prompt-box" style="display: none; flex-direction: column; gap: 6px; margin-top: 2px;">
+                            <textarea id="ai-custom-prompt" rows="6" style="font-size: 11px; line-height: 1.45; resize: vertical; min-height: 90px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;" data-i18n-placeholder="customPromptPlaceholder" placeholder=""></textarea>
+                        </div>
+                    </div>
+                </div>
+            </details>
+            <div id="tab-code" class="tab-content active">
+                <div id="agent-logs" class="agent-logs"></div>
+            </div>
+            <div id="tab-chat" class="tab-content">
+                <div id="chat-logs" class="agent-logs" style="border: none; padding: 0;"></div>
+            </div>
+            <div id="tab-guide" class="tab-content">
+                <div class="guide-card" id="guide-card">
+                    <h3 data-i18n="guideTitle">OdinSheet Agent Quick Guide</h3>
+                    <p class="guide-lead" data-i18n="guideLead">Local-first AI spreadsheet stored in browser IndexedDB. Works offline with everyday Excel formulas, pivots, and charts even without an LLM.</p>
+
+                    <h4 data-i18n="guideS1Title">1. Connect a Model</h4>
+                    <ul>
+                        <li data-i18n-html="guideS1LocalHtml"><strong>Local LLM</strong>: LM Studio / Ollama / vLLM at <code>http://127.0.0.1:1234/v1</code> (API Key optional; enable <strong>CORS</strong> in your server).</li>
+                        <li data-i18n-html="guideS1CloudHtml"><strong>Cloud API</strong>: Any OpenAI-compatible endpoint; enable <strong>CORS Proxy</strong> if blocked. Click <strong>Fetch</strong> to pick a model.</li>
+                    </ul>
+
+                    <h4 data-i18n="guideS2Title">2. Modes &amp; Key Controls</h4>
+                    <ul>
+                        <li data-i18n-html="guideS2OpHtml"><strong>Operation</strong>: Edit cells, write formulas, format, and build charts/pivots (sending from Guide auto-switches here).</li>
+                        <li data-i18n-html="guideS2ChatHtml"><strong>Chat</strong>: Read-only analysis with Muninn, structured Markdown reports, and one-click <strong>Export MD</strong>.</li>
+                        <li data-i18n-html="guideS2ControlsHtml"><strong>Controls</strong>: <code>Selected Range Only</code> scopes AI to selected cells; <code>Token Limit</code> <code>0</code>/blank = full sheet; <code>Chat Memory</code> <code>0</code> = off; <code>Append Rules</code> adds persistent rules.</li>
+                    </ul>
+
+                    <h4 data-i18n="guideS3Title">3. Files, Charts &amp; Safety</h4>
+                    <ul>
+                        <li data-i18n-html="guideS3DropHtml"><strong>Drop Anywhere</strong>: Drop <code>.xlsx/.xls/.numbers/.ods/.csv/.json</code> to import; drop an image or use the attach button for vision-to-sheet.</li>
+                        <li data-i18n-html="guideS3ChartsHtml"><strong>Charts &amp; Pivots</strong>: Ask AI in plain language, or use the toolbar for the 4-quadrant Pivot Builder and 8 ECharts types.</li>
+                        <li data-i18n-html="guideS3UndoHtml"><strong>Undo &amp; <code>.xlsx</code> Sync</strong>: Auto-snapshot before each AI run (<code>Ctrl+Z/Y</code>); stopping mid-run rolls back cleanly. Exports standard <code>.xlsx</code> (lossless charts &amp; conditional formats in OSA).</li>
+                    </ul>
+
+                    <h4 data-i18n="guideS4Title">4. Shortcuts &amp; Try a Prompt</h4>
+                    <p class="guide-keys" data-i18n-html="guideKeysHtml"><kbd>Cmd/Ctrl+Enter</kbd> Send · <kbd>Cmd/Ctrl+\</kbd> Toggle sidebar · <kbd>Ctrl+Z/Y</kbd> Undo/Redo · <kbd>Esc</kbd> Close popups</p>
+                    <div class="guide-samples-label" data-i18n="guideSamplesTitle">Load a sample workbook</div>
+                    <div class="guide-samples">
+                        <button type="button" class="guide-sample-card" data-action="load-sample-workbook" data-sample="sales">
+                            <span class="guide-sample-head"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg><span data-i18n="sampleSalesTitle">Sales Ledger (12 rows)</span><span class="guide-sample-arrow" aria-hidden="true">→</span></span>
+                            <span class="guide-sample-sub" data-i18n="sampleSalesSub">Formulas · Filter · Pivot</span>
+                        </button>
+                        <button type="button" class="guide-sample-card" data-action="load-sample-workbook" data-sample="budget">
+                            <span class="guide-sample-head"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span data-i18n="sampleBudgetTitle">Project Budget (8 rows)</span><span class="guide-sample-arrow" aria-hidden="true">→</span></span>
+                            <span class="guide-sample-sub" data-i18n="sampleBudgetSub">Variance · Alerts · Chart</span>
+                        </button>
+                    </div>
+                    <div class="guide-prompts">
+                        <button type="button" class="guide-prompt-btn" data-action="apply-guide-prompt" data-mode="code" data-i18n-prompt="guideP1Prompt" data-prompt="Starting at A1, create a 2026 Q1 Regional Performance table with 5 regions (North America, Europe, APAC, LATAM, MEA) and 6 columns: Region, Target ($K), Actual ($K), Attainment, Gross Margin, Net Profit ($K). Fill realistic sample data (use decimals like 0.35 for Gross Margin, with at least one region >= 100% and one < 85%). Use =IFERROR(C2/B2,0) for Attainment and =C2*E2 for Net Profit, with a row 7 &quot;Total / Avg&quot; summary using SUM and AVERAGE. Style row 1 dark navy white bold and row 7 light gray bold, format currency ($#,##0) and 0.0% percentages, add thin borders and auto-fit columns. Add conditional formatting on D2:D6 (>= 1 light green, < 0.85 light red), and insert a column chart from A1:C6 titled &quot;Q1 Regional Target vs. Actual ($K)&quot;."><span class="guide-tag" data-i18n="guideTagOp">Op</span><span data-i18n="guideP1Label">Build a 2026 Q1 regional dashboard (formulas, highlights &amp; chart)</span></button>
+                        <button type="button" class="guide-prompt-btn" data-action="apply-guide-prompt" data-mode="code" data-i18n-prompt="guideP2Prompt" data-prompt="Sort the data rows descending by Attainment (keeping the header and bottom summary row intact), and add a line chart showing Gross Margin by Region."><span class="guide-tag" data-i18n="guideTagOp">Op</span><span data-i18n="guideP2Label">Sort data rows by Attainment desc (keep totals) &amp; add margin line chart</span></button>
+                        <button type="button" class="guide-prompt-btn" data-action="apply-guide-prompt" data-mode="chat" data-i18n-prompt="guideP3Prompt" data-prompt="Analyze regional attainment gaps, net profit contribution, and underperforming areas in this table, and give 3 concise action items."><span class="guide-tag is-chat" data-i18n="guideTagChat">Chat</span><span data-i18n="guideP3Label">Analyze attainment gaps, profit drivers, and top action items</span></button>
+                    </div>
+                    <p class="guide-footer-link"><a href="https://101984.xyz/guides/" target="_blank" rel="noopener noreferrer" data-i18n="guideFooterLink">Full docs (Local LLM CORS &amp; Formula Reference) →</a></p>
+                </div>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="mode-bar">
+                <div class="tabs-bottom">
+                    <button class="tab-btn active" data-action="switch-tab" data-tab="code"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg><span data-i18n="tabOperation">Operation</span></button>
+                    <button class="tab-btn" data-action="switch-tab" data-tab="chat"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span data-i18n="tabChat">Chat</span></button>
+                    <button class="tab-btn" data-action="switch-tab" data-tab="guide"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="tabGuide">Guide</span></button>
+                </div>
+                <a href="https://github.com/Antiai-OC/OdinSheet-Agent" target="_blank" rel="noopener noreferrer" class="mode-github-link" title="GitHub: Antiai-OC/OdinSheet-Agent"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span data-i18n="tabGithub">OSA</span></a>
+            </div>
+            
+            <div id="image-preview-container" style="display:none; margin-bottom: 8px; position: relative; width: fit-content; align-items: center; background: var(--input-bg); padding: 4px 12px 4px 4px; border-radius: 6px; border: 1px solid var(--border-color);">
+                 <img id="image-preview" src="" style="max-height: 60px; border-radius: 4px; display: none;">
+                 <span id="file-preview-name" style="font-size: 12px; color: var(--btn-bg); padding: 0 8px; font-weight: bold; display: none;"></span>
+                 <button type="button" data-action="clear-file" style="position: absolute; top: -8px; right: -8px; background: #e74c3c; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; padding: 0; line-height: 1; border: 2px solid var(--panel-bg); cursor: pointer;">×</button>
+            </div>
+            
+            <div class="input-layout composer-card" id="input-layout">
+                <div class="input-box-wrapper">
+                    <textarea id="ai-input" data-i18n-placeholder="inputPlaceholder" placeholder="Enter command (Enter for new line, Cmd+Enter to send)"></textarea>
+                </div>
+                <div class="composer-bar">
+                    <div class="composer-bar-left">
+                        <button type="button" class="btn-attach" data-action="trigger-vision-upload" data-i18n-title="btnAttachTitle" title="Attach image or file (drag &amp; drop supported)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+                        <input type="file" id="ai-vision-upload" accept="image/*,.txt,.md,.csv,.json" style="display:none">
+                        <label class="composer-sel-toggle checkbox-label">
+                            <input type="checkbox" id="ai-use-selection">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                            <span data-i18n="selectionOnly">Selected Range Only</span>
+                            <span id="ai-selection-badge" class="composer-sel-badge" aria-hidden="true"></span>
+                        </label>
+                    </div>
+                    <div class="composer-bar-right">
+                        <button type="button" id="btn-expand-input" class="btn-input-expand" data-action="toggle-input-expand" data-i18n-title="btnExpandTitle" title="Expand input"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></button>
+                        <button id="btn-run" data-action="start-agent" aria-label="Send"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <button type="button" id="btn-sidebar-reopen" class="sidebar-reopen-ear" data-action="toggle-sidebar-collapse" data-i18n-title="btnExpandSidebarTitle" data-tooltip="Expand AI sidebar (Cmd+\)" aria-label="Expand AI sidebar (Cmd+\)">
+        <svg class="sidebar-reopen-mark" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 3.5Q11 12 19.5 12Q11 12 11 20.5Q11 12 2.5 12Q11 12 11 3.5Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/><circle cx="19" cy="5" r="1.35" fill="currentColor"/></svg>
+        <svg class="sidebar-reopen-chevron" width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7.5 2.5 4 6 7.5 9.5"/></svg>
+        <span class="sidebar-reopen-pulse" aria-hidden="true"></span>
+    </button>
+    <div id="cache-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="margin-top:0;color:#e74c3c;" data-i18n="dangerTitle">⚠️ Danger Zone</h3>
+            <p style="font-size:13px;opacity:0.8;" data-i18n="dangerDesc">Are you sure you want to clear all local cache data?</p>
+            <div class="modal-btns">
+                <button type="button" class="odinsheet-btn-secondary" data-action="close-cache-modal" style="flex: 1;" data-i18n="btnCancel">Cancel</button>
+                <button type="button" class="odinsheet-btn-danger" data-action="confirm-clear-cache" style="flex: 1;" data-i18n="btnConfirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+    <div id="agent-pivot-modal" class="pvt-floating-panel">
+        <div id="pvt-drag-header" class="pvt-panel-header">
+            <span data-i18n="pvtModalTitle">📊 Pivot Table & Chart Builder</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span style="font-size: 10px; font-weight: normal; opacity: 0.65;" data-i18n="pvtDragHint">Drag header to move</span>
+                <button type="button" data-action="close-pivot-builder" class="btn-panel-close" style="background: transparent; border: none; color: inherit; cursor: pointer; font-size: 18px; opacity: 0.7; line-height: 1; padding: 0 4px;" data-i18n-title="btnClose" title="Close">&times;</button>
+            </div>
+        </div>
+        <div class="pvt-panel-body">
+            <div class="flex-row" style="align-items: center; gap: 8px;">
+                <span style="font-size: 11px; font-weight: 600; white-space: nowrap;" data-i18n="pvtSourceSheet">Source Sheet:</span>
+                <select id="pvt-source-sheet" style="flex: 1; padding: 4px 8px; font-size: 11px;"></select>
+            </div>
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                    <span style="font-size: 11px; font-weight: 600; opacity: 0.85;" data-i18n="pvtPoolLabel">📋 Fields (Drag to quadrants or click +button)</span>
+                </div>
+                <div id="pvt-field-pool" class="pvt-field-pool"></div>
+            </div>
+            <div class="pvt-quadrants-grid">
+                <div class="pvt-quadrant" data-zone="filters">
+                    <div class="pvt-quadrant-title"><span data-i18n="pvtQuadFilters">🔍 Filters (Slicer)</span></div>
+                    <div id="pvt-quad-filters" class="pvt-quad-list"></div>
+                </div>
+                <div class="pvt-quadrant" data-zone="columns">
+                    <div class="pvt-quadrant-title"><span data-i18n="pvtQuadCols">📐 Columns</span></div>
+                    <div id="pvt-quad-columns" class="pvt-quad-list"></div>
+                </div>
+                <div class="pvt-quadrant" data-zone="rows">
+                    <div class="pvt-quadrant-title"><span data-i18n="pvtQuadRows">📑 Rows (Hierarchy)</span></div>
+                    <div id="pvt-quad-rows" class="pvt-quad-list"></div>
+                </div>
+                <div class="pvt-quadrant" data-zone="values">
+                    <div class="pvt-quadrant-title"><span data-i18n="pvtQuadVals">🔢 Values (Smart Agg)</span></div>
+                    <div id="pvt-quad-values" class="pvt-quad-list"></div>
+                </div>
+            </div>
+            <div style="padding: 8px; background: rgba(0,0,0,0.02); border: 1px dashed var(--border-color); border-radius: 6px; display: flex; flex-direction: column; gap: 5px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11px; font-weight: 600;" data-i18n="pvtCalcLabel">➕ Calculated Field (Custom Formula)</span>
+                    <span id="pvt-calc-status" style="font-size: 10px; font-weight: 600;"></span>
+                </div>
+                <div id="pvt-calc-pills" style="display: flex; flex-wrap: wrap; gap: 4px;"></div>
+                <div class="flex-row" style="gap: 6px;">
+                    <input type="text" id="pvt-calc-name" data-i18n-placeholder="pvtCalcNamePh" placeholder="Field Name (e.g. Margin)" style="flex: 1; padding: 4px 7px; font-size: 11px;">
+                    <input type="text" id="pvt-calc-formula" data-i18n-placeholder="pvtCalcFormulaPh" placeholder="Click pills above (e.g. Profit / Sales)" style="flex: 1.7; padding: 4px 7px; font-size: 11px;">
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 2px;">
+                <label class="checkbox-label" style="font-weight: 600; font-size: 12px; opacity: 1; margin: 0;">
+                    <input type="checkbox" id="pvt-show-chart" checked> <span data-i18n="pvtShowChart">Generate Pivot Chart</span>
+                </label>
+                <select id="pvt-chart-type" style="width: 135px; padding: 4px 8px; font-size: 12px;">
+                    <option value="column" data-i18n="chartColumn">Column Chart</option>
+                    <option value="bar" data-i18n="chartBar">Bar Chart</option>
+                    <option value="line" data-i18n="chartLine">Line Chart</option>
+                    <option value="area" data-i18n="chartArea">Area Chart</option>
+                    <option value="pie" data-i18n="chartPie">Pie Chart</option>
+                    <option value="doughnut" data-i18n="chartDoughnut">Doughnut Chart</option>
+                    <option value="radar" data-i18n="chartRadar">Radar Chart</option>
+                    <option value="scatter" data-i18n="chartScatter">Scatter Plot</option>
+                </select>
+            </div>
+        </div>
+        <div class="pvt-panel-footer">
+            <button type="button" data-action="close-pivot-builder" style="background-color: var(--border-color); color: var(--text-color); flex: 1; padding: 7px; font-size: 12px;" data-i18n="btnClose">Close</button>
+            <button type="button" data-action="execute-pivot-builder" style="background-color: var(--btn-bg); color: white; flex: 2; padding: 7px; font-size: 12px;" data-i18n="pvtApplyBtn">🚀 Build / Refresh Pivot</button>
+        </div>
+    </div>
+    <div id="chart-inspector-modal" class="pvt-floating-panel" style="width: 460px; z-index: 2600;">
+        <div id="chart-inspector-header" class="pvt-panel-header">
+            <span id="ci-modal-title" data-i18n="ciInsertTitle">📊 Insert Interactive Chart</span>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span style="font-size: 10px; font-weight: normal; opacity: 0.65;" data-i18n="pvtDragHint">Drag header to move</span>
+                <button type="button" data-action="close-chart-inspector" class="btn-panel-close" style="background: transparent; border: none; color: inherit; cursor: pointer; font-size: 18px; opacity: 0.7; line-height: 1; padding: 0 4px;" data-i18n-title="btnClose" title="Close">&times;</button>
+            </div>
+        </div>
+        <div id="ci-restore-banner" style="display: none; align-items: center; justify-content: space-between; background: var(--input-bg); border-bottom: 1px dashed var(--btn-bg); padding: 7px 12px; font-size: 11px;">
+            <span style="color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 250px;"><span data-i18n="ciRestoreHint">💡 Recently closed chart: </span><strong id="ci-restore-name"></strong></span>
+            <button type="button" id="ci-restore-btn" data-action="restore-last-closed-chart" style="padding: 2px 8px; font-size: 11px; background: var(--btn-bg); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; flex-shrink: 0;" data-i18n="ciRestoreBtn">↩️ Restore Chart</button>
+        </div>
+        <div class="pvt-panel-body" style="gap: 8px;">
+            <div>
+                <label style="font-size: 11px; margin-bottom: 2px;" data-i18n="ciTitleLabel">Chart Title</label>
+                <input type="text" id="ci-title" style="padding: 4px 8px; font-size: 11px;" data-i18n-placeholder="ciTitlePlaceholder" placeholder="e.g. Annual Sales">
+            </div>
+            <div class="flex-row" style="gap: 6px;">
+                <div style="flex: 1;">
+                    <label style="font-size: 11px; margin-bottom: 2px;" data-i18n="ciTypeLabel">Chart Type</label>
+                    <select id="ci-type" style="padding: 4px 6px; font-size: 11px;">
+                        <option value="column" data-i18n="ciTypeColumn">📊 Column Chart (Vertical)</option>
+                        <option value="bar" data-i18n="ciTypeBar">📶 Bar Chart (Horizontal)</option>
+                        <option value="line" data-i18n="ciTypeLine">📈 Line Chart</option>
+                        <option value="area" data-i18n="ciTypeArea">⛰️ Area Chart</option>
+                        <option value="pie" data-i18n="ciTypePie">🥧 Pie Chart</option>
+                        <option value="doughnut" data-i18n="ciTypeDoughnut">🍩 Doughnut Chart</option>
+                        <option value="radar" data-i18n="ciTypeRadar">🕸️ Radar Chart</option>
+                        <option value="scatter" data-i18n="ciTypeScatter">🔵 Scatter Plot</option>
+                    </select>
+                </div>
+                <div style="flex: 1.45;">
+                    <label style="font-size: 11px; margin-bottom: 2px;" data-i18n="ciRangeLabel">Data Range</label>
+                    <div class="flex-row">
+                        <input type="text" id="ci-range" data-i18n-placeholder="ciRangePlaceholder" placeholder="e.g. A2:E7" style="flex: 1; padding: 4px 6px; font-size: 11px;">
+                        <button type="button" id="ci-pick-range-btn" data-action="fill-chart-range-from-selection" data-i18n-title="ciPickTitle" title="Select or drag over the data range in the sheet" style="padding: 2px 7px; font-size: 11px; background: var(--btn-bg); color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; flex-shrink: 0;" data-i18n="ciPickRangeBtn">🎯 Capture Range</button>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <label style="font-size: 11px; margin-bottom: 2px;" data-i18n="ciCategoryLabel">Category / Dimension (X-Axis or Pie Labels)</label>
+                <select id="ci-label-col" style="padding: 4px 6px; font-size: 11px;"></select>
+            </div>
+            <div>
+                <label style="font-size: 11px; margin-bottom: 2px;" data-i18n="ciValuesLabel">Metric Value Columns (Select one or more)</label>
+                <div id="ci-val-cols-container" style="display: flex; flex-direction: column; gap: 4px; max-height: 120px; overflow-y: auto; padding: 6px; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 6px;"></div>
+            </div>
+        </div>
+        <div class="pvt-panel-footer">
+            <button type="button" data-action="close-chart-inspector" style="background-color: var(--border-color); color: var(--text-color); flex: 0.75; padding: 6px; font-size: 11px;" data-i18n="btnClose">Close</button>
+            <button type="button" data-action="switch-inspector-to-pivot" style="background-color: #27ae60; color: white; flex: 1.05; padding: 6px; font-size: 11px;" data-i18n-title="ciToPivotTitle" title="Open Pivot Table & Multi-dimensional Analysis" data-i18n="ciToPivotBtn">🔀 Switch to Pivot</button>
+            <button type="button" id="ci-save-btn" data-action="save-chart-inspector" style="background-color: var(--btn-bg); color: white; flex: 1.45; padding: 6px; font-size: 11px;" data-i18n="ciCreateChart">🚀 Create Chart</button>
+        </div>
+    </div>
+    <script src="app/osa-core.js"></script>
+    <script src="app/odinsheet.js"></script>
+    <script src="app/osa-state.js"></script>
+    <script src="app/osa-adapter.js"></script>
+    <script src="app/osa-agent-apis.js"></script>
+    <script src="app/osa-charts.js"></script>
+    <script src="app/osa-prompts.js"></script>
+    <script src="app/osa-runtime.js"></script>
+    <script src="app/osa-ui.js"></script>
+</body>
+</html>
