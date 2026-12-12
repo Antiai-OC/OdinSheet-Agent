@@ -174,6 +174,24 @@
             return Number.isFinite(num) ? num : fallbackVal;
         }
 
+        function resolveColSpecAgainstSheet(spec, sheet, rng, fallbackVal = 0) {
+            if (typeof spec === 'string') {
+                const s = spec.trim();
+                if (s && sheet && rng && Array.isArray(rng.row) && Array.isArray(rng.column)) {
+                    const targetLower = s.toLowerCase();
+                    const r0 = rng.row[0];
+                    const c0 = rng.column[0];
+                    const c1 = rng.column[1];
+                    for (let c = c0; c <= c1; c++) {
+                        if (getPlainCellText(readSheetCell(sheet, r0, c)).trim().toLowerCase() === targetLower) {
+                            return c - c0;
+                        }
+                    }
+                }
+            }
+            return normalizeColSpec(spec, fallbackVal);
+        }
+
         function resolveColumnIndices(rng, labelColOffset = 0, valColOffsets) {
             const c0 = rng?.column?.[0] ?? 0;
             const c1 = rng?.column?.[1] ?? 0;
@@ -1014,11 +1032,17 @@
             const id = opt.id || chartId();
             const colSpan = Math.max(0, rng.column[1] - rng.column[0]);
             const defaultValCol = colSpan >= 1 ? 1 : 0;
+            const resolvedLabelCol = opt.labelColumn !== undefined
+                ? resolveColSpecAgainstSheet(opt.labelColumn, sheet, rng, 0)
+                : 0;
+            const resolvedValueCols = Array.isArray(opt.valueColumns) && opt.valueColumns.length > 0
+                ? opt.valueColumns.map(v => resolveColSpecAgainstSheet(v, sheet, rng, defaultValCol))
+                : null;
             const normType = String(opt.type || opt.chartType || 'column').toLowerCase();
             const isSingleSeriesType = normType === 'pie' || normType === 'doughnut';
             let defaultValCols = [defaultValCol];
-            if (!isSingleSeriesType && colSpan >= 2 && !(Array.isArray(opt.valueColumns) && opt.valueColumns.length > 0)) {
-                const labelOff = typeof opt.labelColumn === 'number' ? opt.labelColumn : 0;
+            if (!isSingleSeriesType && colSpan >= 2 && !resolvedValueCols) {
+                const labelOff = typeof resolvedLabelCol === 'number' ? resolvedLabelCol : 0;
                 const candidateCols = [];
                 const maxOff = Math.min(colSpan, 8);
                 const r0 = rng.row[0];
@@ -1050,8 +1074,8 @@
                 type: opt.type || opt.chartType,
                 title: opt.title || `${sheet.name} Chart`,
                 sourceRange: rng,
-                labelColumn: opt.labelColumn ?? 0,
-                valueColumns: Array.isArray(opt.valueColumns) && opt.valueColumns.length > 0 ? opt.valueColumns : defaultValCols,
+                labelColumn: resolvedLabelCol,
+                valueColumns: resolvedValueCols || defaultValCols,
                 left: autoPos.left,
                 top: autoPos.top,
                 width,
@@ -1182,12 +1206,14 @@
                     entry.chartType = nextType;
                 }
             }
-            if (changes.labelColumn !== undefined) entry.labelColumn = normalizeColSpec(changes.labelColumn, 0);
-            if (changes.valueColumns !== undefined && Array.isArray(changes.valueColumns)) {
-                entry.valueColumns = changes.valueColumns.map(v => normalizeColSpec(v, 0));
-            }
             if (changes.sourceRange || changes.range) {
                 entry.sourceRange = normalizeRange(changes.sourceRange || changes.range, sheet);
+            }
+            if (changes.labelColumn !== undefined) {
+                entry.labelColumn = resolveColSpecAgainstSheet(changes.labelColumn, sheet, entry.sourceRange, 0);
+            }
+            if (changes.valueColumns !== undefined && Array.isArray(changes.valueColumns)) {
+                entry.valueColumns = changes.valueColumns.map(v => resolveColSpecAgainstSheet(v, sheet, entry.sourceRange, 0));
             }
             if (changes.width !== undefined) entry.width = Math.max(240, Number(changes.width) || 520);
             if (changes.height !== undefined) entry.height = Math.max(180, Number(changes.height) || 320);
