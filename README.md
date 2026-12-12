@@ -1,3 +1,6 @@
+
+
+
 <h1><img src="./docs/assets/osa-logo.svg" alt="OSA Logo" width="36" height="36" align="absmiddle" /> &nbsp;OdinSheet Agent (OSA)</h1>
 
 > **Free, Open-Source AI Spreadsheet in Your Browser — 100% Local & Offline-First.**  
@@ -10,7 +13,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-https://github.com/user-attachments/assets/cd2aefff-e81e-4040-93fd-33f8548e6809
+https://github.com/user-attachments/assets/8105e2e7-14b1-448a-b3db-f9784b27c4cd
 
 ---
 
