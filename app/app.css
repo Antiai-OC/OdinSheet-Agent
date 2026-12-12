@@ -1702,6 +1702,24 @@ body.agent-maximized { overflow: hidden !important; }
     overflow-y: auto;
 }
 
+.run-thought.is-thinking,
+.markdown-body.is-thinking {
+    height: 84px;
+    max-height: 84px;
+    overflow-y: auto;
+    overflow-anchor: none;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text-muted);
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    box-sizing: border-box;
+}
+
 .run-code-wrap {
     background: var(--code-bg);
     border: 1px solid var(--border-color);

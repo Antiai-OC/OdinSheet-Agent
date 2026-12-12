@@ -1329,6 +1329,7 @@
 
                 let chatRafId = 0;
                 let chatStreamFinished = false;
+                let chatThinkingEntered = false;
                 try {
                     fullReply = await ApiClient.streamChatCompletion(messages, {
                         signal,
@@ -1337,8 +1338,14 @@
                                 chatRafId = requestAnimationFrame(() => {
                                     chatRafId = 0;
                                     if (!chatStreamFinished && mdContainer && !fullReply) {
-                                        mdContainer.textContent = `💭 ${accReasoning.slice(-240)}`;
-                                        if (chatLogsEl) chatLogsEl.parentElement.scrollTop = chatLogsEl.parentElement.scrollHeight;
+                                        if (!chatThinkingEntered) {
+                                            chatThinkingEntered = true;
+                                            mdContainer.classList.add('is-thinking');
+                                            if (chatLogsEl) chatLogsEl.parentElement.scrollTop = chatLogsEl.parentElement.scrollHeight;
+                                        }
+                                        const text = accReasoning.length > 4000 ? accReasoning.slice(-4000) : accReasoning;
+                                        mdContainer.textContent = text;
+                                        mdContainer.scrollTop = mdContainer.scrollHeight;
                                     }
                                 });
                             }
@@ -1348,7 +1355,13 @@
                             if (!chatStreamFinished && mdContainer && !chatRafId) {
                                 chatRafId = requestAnimationFrame(() => {
                                     chatRafId = 0;
-                                    if (!chatStreamFinished && mdContainer) mdContainer.innerHTML = renderSafeMarkdown(fullReply);
+                                    if (!chatStreamFinished && mdContainer) {
+                                        if (chatThinkingEntered) {
+                                            chatThinkingEntered = false;
+                                            mdContainer.classList.remove('is-thinking');
+                                        }
+                                        mdContainer.innerHTML = renderSafeMarkdown(fullReply);
+                                    }
                                     if (!chatStreamFinished && chatLogsEl) chatLogsEl.parentElement.scrollTop = chatLogsEl.parentElement.scrollHeight;
                                 });
                             }
@@ -1360,7 +1373,10 @@
                         cancelAnimationFrame(chatRafId);
                         chatRafId = 0;
                     }
-                    if (mdContainer) mdContainer.classList.remove('streaming-text');
+                    if (mdContainer) {
+                        mdContainer.classList.remove('streaming-text');
+                        mdContainer.classList.remove('is-thinking');
+                    }
                 }
 
                 if (signal.aborted || activeRunId !== runId) return;
@@ -1477,6 +1493,7 @@
                     let rawResponse = '';
                     let agentRafId = 0;
                     let agentStreamFinished = false;
+                    let agentBoxLocked = false;
                     try {
                         rawResponse = await ApiClient.streamChatCompletion(turnMessages, {
                             signal,
@@ -1485,10 +1502,15 @@
                                     agentRafId = requestAnimationFrame(() => {
                                         agentRafId = 0;
                                         if (!agentStreamFinished && streamContentEl && !rawResponse) {
-                                            streamContentEl.textContent = `💭 ${accReasoning.slice(-240)}`;
+                                            if (!agentBoxLocked) {
+                                                agentBoxLocked = true;
+                                                streamContentEl.classList.add('is-thinking');
+                                                if (agentLogsEl) agentLogsEl.parentElement.scrollTop = agentLogsEl.parentElement.scrollHeight;
+                                            }
+                                            const text = accReasoning.length > 4000 ? accReasoning.slice(-4000) : accReasoning;
+                                            streamContentEl.textContent = text;
                                             streamContentEl.scrollTop = streamContentEl.scrollHeight;
                                         }
-                                        if (!agentStreamFinished && agentLogsEl) agentLogsEl.parentElement.scrollTop = agentLogsEl.parentElement.scrollHeight;
                                     });
                                 }
                             },
@@ -1498,10 +1520,14 @@
                                     agentRafId = requestAnimationFrame(() => {
                                         agentRafId = 0;
                                         if (!agentStreamFinished && streamContentEl) {
+                                            if (!agentBoxLocked) {
+                                                agentBoxLocked = true;
+                                                streamContentEl.classList.add('is-thinking');
+                                                if (agentLogsEl) agentLogsEl.parentElement.scrollTop = agentLogsEl.parentElement.scrollHeight;
+                                            }
                                             streamContentEl.textContent = stripControlTokens(rawResponse);
                                             streamContentEl.scrollTop = streamContentEl.scrollHeight;
                                         }
-                                        if (!agentStreamFinished && agentLogsEl) agentLogsEl.parentElement.scrollTop = agentLogsEl.parentElement.scrollHeight;
                                     });
                                 }
                             }
@@ -1512,7 +1538,10 @@
                             cancelAnimationFrame(agentRafId);
                             agentRafId = 0;
                         }
-                        if (streamContentEl) streamContentEl.classList.remove('streaming-text');
+                        if (streamContentEl) {
+                            streamContentEl.classList.remove('streaming-text');
+                            streamContentEl.classList.remove('is-thinking');
+                        }
                     }
 
                     if (signal.aborted || activeRunId !== runId) {
