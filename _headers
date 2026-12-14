@@ -1,0 +1,18 @@
+# Cloudflare Pages Cache-Control Rules for OdinSheet Agent (OSA)
+# HTML entry & Service Worker always revalidate so updates propagate cleanly.
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Core application modules: fast local HTTP cache with background SWR.
+/app/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+# Heavy on-demand vendor libraries (ECharts, ExcelJS, SheetJS): long-lived cache.
+/vendor/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
