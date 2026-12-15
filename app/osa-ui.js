@@ -2449,11 +2449,43 @@
             if (raw !== '' && parseInt(raw, 10) <= 0) {
                 el.value = '';
             }
+            if (el.dataset) el.dataset.savedLimit = el.value;
         };
+        const syncReadLimitUI = (enabled) => {
+            const box = document.querySelector('.cfg-read-range-box');
+            if (box) box.classList.toggle('is-unlimited', !enabled);
+            const defs = [
+                ['ai-row-limit', (root.OSA?.core?.DEFAULT_CONFIG?.ROW_LIMIT) || 80],
+                ['ai-col-limit', (root.OSA?.core?.DEFAULT_CONFIG?.COL_LIMIT) || 20],
+                ['ai-sheet-limit', (root.OSA?.core?.DEFAULT_CONFIG?.SHEET_LIMIT) || 4]
+            ];
+            for (const [id, fallback] of defs) {
+                const el = document.getElementById(id);
+                if (!el) continue;
+                if (!enabled) {
+                    if (!el.disabled && el.dataset) el.dataset.savedLimit = el.value;
+                    el.value = '';
+                    el.disabled = true;
+                } else {
+                    el.disabled = false;
+                    if (el.dataset && el.dataset.savedLimit !== undefined) {
+                        el.value = el.dataset.savedLimit;
+                    } else if (!el.value) {
+                        el.value = String(fallback);
+                    }
+                }
+            }
+        };
+        bindChange('ai-read-limit-enabled', (e) => {
+            syncReadLimitUI(Boolean(e.target.checked));
+            getSaveAIConfig()();
+        });
         bindInput('ai-row-limit', () => getDebouncedSaveAIConfig()());
         bindInput('ai-col-limit', () => getDebouncedSaveAIConfig()());
+        bindInput('ai-sheet-limit', () => getDebouncedSaveAIConfig()());
         bindChange('ai-row-limit', (e) => { normalizeUnlimitedLimitInput(e.target); getSaveAIConfig()(); });
         bindChange('ai-col-limit', (e) => { normalizeUnlimitedLimitInput(e.target); getSaveAIConfig()(); });
+        bindChange('ai-sheet-limit', (e) => { normalizeUnlimitedLimitInput(e.target); getSaveAIConfig()(); });
         bindInput('ai-memory-turns', () => getDebouncedSaveAIConfig()());
         bindInput('ai-custom-prompt', () => getDebouncedSaveAIConfig()());
         bindChange('ai-use-selection', () => {
@@ -2554,8 +2586,31 @@
                 }
                 if (c.proxyUrl && document.getElementById('ai-proxy-url')) document.getElementById('ai-proxy-url').value = c.proxyUrl;
                 if (c.useSelection !== undefined && document.getElementById('ai-use-selection')) document.getElementById('ai-use-selection').checked = c.useSelection;
-                if (c.rowLimit !== undefined && document.getElementById('ai-row-limit')) document.getElementById('ai-row-limit').value = c.rowLimit > 0 ? c.rowLimit : '';
-                if (c.colLimit !== undefined && document.getElementById('ai-col-limit')) document.getElementById('ai-col-limit').value = c.colLimit > 0 ? c.colLimit : '';
+                if (c.rowLimit !== undefined && document.getElementById('ai-row-limit')) {
+                    const rowEl = document.getElementById('ai-row-limit');
+                    rowEl.value = c.rowLimit > 0 ? c.rowLimit : '';
+                    if (rowEl.dataset) rowEl.dataset.savedLimit = rowEl.value;
+                }
+                if (c.colLimit !== undefined && document.getElementById('ai-col-limit')) {
+                    const colEl = document.getElementById('ai-col-limit');
+                    colEl.value = c.colLimit > 0 ? c.colLimit : '';
+                    if (colEl.dataset) colEl.dataset.savedLimit = colEl.value;
+                }
+                if (c.sheetLimit !== undefined && document.getElementById('ai-sheet-limit')) {
+                    const sheetEl = document.getElementById('ai-sheet-limit');
+                    sheetEl.value = c.sheetLimit > 0 ? c.sheetLimit : '';
+                    if (sheetEl.dataset) sheetEl.dataset.savedLimit = sheetEl.value;
+                }
+                if (c.readLimitEnabled === false && document.getElementById('ai-read-limit-enabled')) {
+                    const toggleEl = document.getElementById('ai-read-limit-enabled');
+                    toggleEl.checked = false;
+                    const box = document.querySelector('.cfg-read-range-box');
+                    if (box) box.classList.add('is-unlimited');
+                    for (const id of ['ai-row-limit', 'ai-col-limit', 'ai-sheet-limit']) {
+                        const el = document.getElementById(id);
+                        if (el) { el.value = ''; el.disabled = true; }
+                    }
+                }
                 if (c.memoryTurns !== undefined && document.getElementById('ai-memory-turns')) document.getElementById('ai-memory-turns').value = c.memoryTurns;
                 if (c.customPrompt !== undefined) {
                     AppState.customPrompt = c.customPrompt;

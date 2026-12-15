@@ -161,13 +161,24 @@
             const proxyEl = document.getElementById('ai-useproxy');
             const proxyUrlEl = document.getElementById('ai-proxy-url');
             const useSelEl = document.getElementById('ai-use-selection');
+            const readLimitEnabledEl = document.getElementById('ai-read-limit-enabled');
             const rowLimitEl = document.getElementById('ai-row-limit');
             const colLimitEl = document.getElementById('ai-col-limit');
+            const sheetLimitEl = document.getElementById('ai-sheet-limit');
 
             const customPromptVal = customPromptEl ? customPromptEl.value : (AppState.customPrompt || '');
             AppState.customPrompt = customPromptVal;
             const defaultRowLimit = (global.OSA && global.OSA.core && global.OSA.core.DEFAULT_CONFIG && global.OSA.core.DEFAULT_CONFIG.ROW_LIMIT) || 80;
             const defaultColLimit = (global.OSA && global.OSA.core && global.OSA.core.DEFAULT_CONFIG && global.OSA.core.DEFAULT_CONFIG.COL_LIMIT) || 20;
+            const defaultSheetLimit = (global.OSA && global.OSA.core && global.OSA.core.DEFAULT_CONFIG && global.OSA.core.DEFAULT_CONFIG.SHEET_LIMIT) || 4;
+            const readLimitEnabled = readLimitEnabledEl ? Boolean(readLimitEnabledEl.checked) : (AppState.readLimitEnabled !== false);
+            const readStoredLimit = (el, fallback) => {
+                if (!readLimitEnabled && el && el.dataset && el.dataset.savedLimit !== undefined) {
+                    const n = parseInt(el.dataset.savedLimit, 10);
+                    return isNaN(n) ? fallback : Math.max(0, n);
+                }
+                return parseReadLimitValue(el, fallback);
+            };
 
             const rawBaseUrl = baseurlEl ? String(baseurlEl.value || '').trim() : '';
             const config = {
@@ -184,8 +195,10 @@
                 useProxy: proxyEl ? proxyEl.checked : false,
                 proxyUrl: proxyUrlEl ? proxyUrlEl.value : '',
                 useSelection: useSelEl ? useSelEl.checked : false,
-                rowLimit: parseReadLimitValue(rowLimitEl, defaultRowLimit),
-                colLimit: parseReadLimitValue(colLimitEl, defaultColLimit),
+                readLimitEnabled,
+                rowLimit: readStoredLimit(rowLimitEl, defaultRowLimit),
+                colLimit: readStoredLimit(colLimitEl, defaultColLimit),
+                sheetLimit: readStoredLimit(sheetLimitEl, defaultSheetLimit),
                 memoryTurns: isNaN(memVal) ? 10 : Math.max(0, memVal),
                 promptMode: AppState.promptMode || 'standard',
                 customPrompt: customPromptVal,
@@ -209,6 +222,7 @@
         const defaultBaseUrl = (global.OSA?.core?.DEFAULT_CONFIG?.BASE_URL) || 'http://127.0.0.1:1234/v1';
         const defaultRowLimit = (global.OSA?.core?.DEFAULT_CONFIG?.ROW_LIMIT) || 80;
         const defaultColLimit = (global.OSA?.core?.DEFAULT_CONFIG?.COL_LIMIT) || 20;
+        const defaultSheetLimit = (global.OSA?.core?.DEFAULT_CONFIG?.SHEET_LIMIT) || 4;
         const defaultMemoryTurns = (global.OSA?.core?.DEFAULT_CONFIG?.MEMORY_TURNS) || 10;
 
         const baseurlEl = typeof document !== 'undefined' ? document.getElementById('ai-baseurl') : null;
@@ -217,8 +231,10 @@
         const proxyEl = typeof document !== 'undefined' ? document.getElementById('ai-useproxy') : null;
         const proxyUrlEl = typeof document !== 'undefined' ? document.getElementById('ai-proxy-url') : null;
         const useSelEl = typeof document !== 'undefined' ? document.getElementById('ai-use-selection') : null;
+        const readLimitEnabledEl = typeof document !== 'undefined' ? document.getElementById('ai-read-limit-enabled') : null;
         const rowLimitEl = typeof document !== 'undefined' ? document.getElementById('ai-row-limit') : null;
         const colLimitEl = typeof document !== 'undefined' ? document.getElementById('ai-col-limit') : null;
+        const sheetLimitEl = typeof document !== 'undefined' ? document.getElementById('ai-sheet-limit') : null;
         const memEl = typeof document !== 'undefined' ? document.getElementById('ai-memory-turns') : null;
         const customPromptEl = typeof document !== 'undefined' ? document.getElementById('ai-custom-prompt') : null;
 
@@ -228,10 +244,13 @@
         const useProxy = proxyEl ? Boolean(proxyEl.checked) : Boolean(AppState.useProxy);
         const proxyUrl = (proxyUrlEl && proxyUrlEl.value.trim()) || AppState.proxyUrl || '';
         const useSelection = useSelEl ? Boolean(useSelEl.checked) : Boolean(AppState.useSelection);
+        const readLimitEnabled = readLimitEnabledEl ? Boolean(readLimitEnabledEl.checked) : (AppState.readLimitEnabled !== false);
         const stateRowLimit = (typeof AppState.rowLimit === 'number' && !isNaN(AppState.rowLimit)) ? Math.max(0, AppState.rowLimit) : defaultRowLimit;
         const stateColLimit = (typeof AppState.colLimit === 'number' && !isNaN(AppState.colLimit)) ? Math.max(0, AppState.colLimit) : defaultColLimit;
-        const rowLimit = rowLimitEl ? parseReadLimitValue(rowLimitEl, stateRowLimit) : stateRowLimit;
-        const colLimit = colLimitEl ? parseReadLimitValue(colLimitEl, stateColLimit) : stateColLimit;
+        const stateSheetLimit = (typeof AppState.sheetLimit === 'number' && !isNaN(AppState.sheetLimit)) ? Math.max(0, AppState.sheetLimit) : defaultSheetLimit;
+        const rowLimit = !readLimitEnabled ? 0 : (rowLimitEl ? parseReadLimitValue(rowLimitEl, stateRowLimit) : stateRowLimit);
+        const colLimit = !readLimitEnabled ? 0 : (colLimitEl ? parseReadLimitValue(colLimitEl, stateColLimit) : stateColLimit);
+        const sheetLimit = !readLimitEnabled ? 0 : (sheetLimitEl ? parseReadLimitValue(sheetLimitEl, stateSheetLimit) : stateSheetLimit);
         const parsedMem = memEl ? parseInt(memEl.value, 10) : NaN;
         const stateMemoryTurns = (typeof AppState.memoryTurns === 'number' && !isNaN(AppState.memoryTurns))
             ? Math.max(0, AppState.memoryTurns)
@@ -248,8 +267,10 @@
             useProxy,
             proxyUrl,
             useSelection,
+            readLimitEnabled,
             rowLimit,
             colLimit,
+            sheetLimit,
             memoryTurns,
             promptMode: AppState.promptMode || 'standard',
             customPrompt

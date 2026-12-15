@@ -164,14 +164,26 @@
                         <select id="ai-models" style="flex: 2;"><option value="" data-i18n="waitingFetch">Waiting to fetch...</option></select>
                         <button type="button" class="cfg-fetch-btn" data-action="fetch-models"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg><span data-i18n="btnFetch">Fetch</span></button>
                     </div>
-                    <div class="cfg-row-box" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
-                        <span class="cfg-row-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="tokenLimit">Token Limit (Read Range):</span></span>
-                        <div class="cfg-row-controls">
-                            <input type="number" id="ai-row-limit" class="cfg-mini-num" value="80" min="0" placeholder="∞" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
-                            <span class="cfg-unit" data-i18n="rowLabel">Rows</span>
-                            <input type="number" id="ai-col-limit" class="cfg-mini-num" value="20" min="0" placeholder="∞" data-i18n-title="tokenLimitTitle" title="0 or blank = unlimited (read all populated rows/cols)">
-                            <span class="cfg-unit" data-i18n="colLabel">Cols</span>
+                    <div class="cfg-row-box cfg-read-range-box" data-i18n-title="tokenLimitTitle" title="Toggle off (or set 0/blank) for unlimited reading across all populated rows, cols, and sheets. Keep on for large workbooks or small local models.">
+                        <span class="cfg-row-title cfg-read-range-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span data-i18n="tokenLimit">AI Scope:</span></span>
+                        <div class="cfg-read-range-pills">
+                            <label class="cfg-num-pill">
+                                <input type="number" id="ai-row-limit" class="cfg-pill-input" value="80" min="0" placeholder="∞">
+                                <span class="cfg-unit" data-i18n="rowLabel">Rows</span>
+                            </label>
+                            <label class="cfg-num-pill">
+                                <input type="number" id="ai-col-limit" class="cfg-pill-input" value="20" min="0" placeholder="∞">
+                                <span class="cfg-unit" data-i18n="colLabel">Cols</span>
+                            </label>
+                            <label class="cfg-num-pill">
+                                <input type="number" id="ai-sheet-limit" class="cfg-pill-input is-narrow" value="4" min="0" placeholder="∞">
+                                <span class="cfg-unit" data-i18n="sheetLabel">Sheets</span>
+                            </label>
                         </div>
+                        <label class="cfg-switch" data-i18n-title="tokenLimitTitle" title="Toggle off (or set 0/blank) for unlimited reading across all populated rows, cols, and sheets. Keep on for large workbooks or small local models.">
+                            <input type="checkbox" id="ai-read-limit-enabled" checked aria-label="Toggle read range limit">
+                            <span class="cfg-switch-track"><span class="cfg-switch-thumb"></span></span>
+                        </label>
                     </div>
                     <div class="cfg-row-box">
                         <span class="cfg-row-title"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/><polyline points="12 7 12 12 15 14"/></svg><span data-i18n="chatMemory">Chat Memory:</span></span>

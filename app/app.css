@@ -1532,7 +1532,8 @@ body.agent-maximized { overflow: hidden !important; }
     font-weight: 600;
     color: var(--text-secondary);
     line-height: 1.3;
-    flex: 1 1 auto;
+    white-space: nowrap;
+    flex: 0 0 auto;
     min-width: 0;
 }
 
@@ -1552,11 +1553,12 @@ body.agent-maximized { overflow: hidden !important; }
 }
 
 #ai-sidebar .cfg-mini-num {
-    width: 46px;
+    width: 40px;
     height: 24px;
-    padding: 2px 5px;
+    padding: 2px 4px;
     text-align: center;
     font-size: 11px;
+    font-variant-numeric: tabular-nums;
     border-radius: 5px;
     flex-shrink: 0;
 }
@@ -1566,6 +1568,169 @@ body.agent-maximized { overflow: hidden !important; }
     color: var(--text-muted);
     font-weight: 500;
     white-space: nowrap;
+}
+
+.cfg-read-range-box {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px 6px;
+    min-height: 36px;
+    padding: 5px 8px;
+}
+
+.cfg-read-range-title {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    gap: 5px;
+    font-size: 11.5px;
+    transition: color 0.18s ease, opacity 0.18s ease;
+}
+
+.cfg-read-range-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    min-width: 0;
+}
+
+.cfg-num-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 24px;
+    padding: 0 5px;
+    margin: 0;
+    border-radius: 5px;
+    background: var(--input-bg);
+    border: 1px solid var(--border-color);
+    cursor: text;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease, opacity 0.18s ease;
+}
+
+.cfg-num-pill:hover {
+    border-color: var(--border-strong);
+}
+
+.cfg-num-pill:focus-within {
+    border-color: var(--btn-bg);
+    box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
+#ai-sidebar .cfg-pill-input {
+    width: 24px;
+    height: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-color);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    box-shadow: none;
+    -moz-appearance: textfield;
+}
+
+#ai-sidebar .cfg-pill-input.is-narrow {
+    width: 18px;
+}
+
+#ai-sidebar .cfg-pill-input:focus {
+    border-color: transparent;
+    box-shadow: none;
+}
+
+#ai-sidebar .cfg-pill-input::-webkit-outer-spin-button,
+#ai-sidebar .cfg-pill-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+#ai-sidebar .cfg-pill-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.85;
+}
+
+.cfg-read-range-box.is-unlimited .cfg-read-range-title {
+    color: var(--text-muted);
+}
+
+.cfg-read-range-box.is-unlimited .cfg-num-pill {
+    background: var(--surface-subtle);
+    border-color: var(--border-color);
+    opacity: 0.62;
+    cursor: default;
+}
+
+#ai-sidebar .cfg-read-range-box.is-unlimited .cfg-pill-input {
+    cursor: default;
+    color: var(--text-muted);
+}
+
+.cfg-switch {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 28px;
+    height: 16px;
+    flex-shrink: 0;
+    cursor: pointer;
+    margin: 0;
+}
+
+.cfg-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
+.cfg-switch-track {
+    position: relative;
+    display: inline-block;
+    width: 28px;
+    height: 16px;
+    border-radius: 9999px;
+    background: var(--border-strong);
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+    transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.cfg-switch-thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.22), 0 0 0 0.5px rgba(15, 23, 42, 0.06);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cfg-switch input:checked + .cfg-switch-track {
+    background: var(--btn-bg);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.cfg-switch input:checked + .cfg-switch-track .cfg-switch-thumb {
+    transform: translateX(12px);
+}
+
+.cfg-switch input:focus-visible + .cfg-switch-track {
+    box-shadow: 0 0 0 2.5px var(--focus-ring);
+}
+
+.cfg-switch:hover .cfg-switch-track {
+    filter: brightness(0.96);
 }
 
 #ai-sidebar .cfg-chip-btn {

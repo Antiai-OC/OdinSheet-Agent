@@ -68,8 +68,10 @@
             useProxy: Boolean(AppState.useProxy),
             proxyUrl: AppState.proxyUrl || '',
             useSelection: Boolean(AppState.useSelection),
-            rowLimit: (typeof AppState.rowLimit === 'number' && !isNaN(AppState.rowLimit)) ? Math.max(0, AppState.rowLimit) : 80,
-            colLimit: (typeof AppState.colLimit === 'number' && !isNaN(AppState.colLimit)) ? Math.max(0, AppState.colLimit) : 20,
+            readLimitEnabled: AppState.readLimitEnabled !== false,
+            rowLimit: AppState.readLimitEnabled === false ? 0 : ((typeof AppState.rowLimit === 'number' && !isNaN(AppState.rowLimit)) ? Math.max(0, AppState.rowLimit) : 80),
+            colLimit: AppState.readLimitEnabled === false ? 0 : ((typeof AppState.colLimit === 'number' && !isNaN(AppState.colLimit)) ? Math.max(0, AppState.colLimit) : 20),
+            sheetLimit: AppState.readLimitEnabled === false ? 0 : ((typeof AppState.sheetLimit === 'number' && !isNaN(AppState.sheetLimit)) ? Math.max(0, AppState.sheetLimit) : 4),
             memoryTurns: (typeof AppState.memoryTurns === 'number' && !isNaN(AppState.memoryTurns)) ? Math.max(0, AppState.memoryTurns) : 10,
             promptMode: AppState.promptMode || 'standard',
             customPrompt: AppState.customPrompt || ''
@@ -153,16 +155,22 @@
         return parts.join('\n');
     }
 
-    function extractStyleProfile(allSheets, activeSheet) {
+    function extractStyleProfile(allSheets, activeSheet, options = {}) {
         if (!Array.isArray(allSheets) || allSheets.length === 0) return '';
-        const MAX_SHEETS = 8;
-        const MAX_CHARS = 800;
+        const readLimitEnabled = options.readLimitEnabled !== false;
+        const sheetLimit = typeof options.sheetLimit === 'number' && !isNaN(options.sheetLimit) ? Math.max(0, options.sheetLimit) : 4;
+        const rowLimit = typeof options.rowLimit === 'number' && !isNaN(options.rowLimit) ? Math.max(0, options.rowLimit) : 80;
+        const colLimit = typeof options.colLimit === 'number' && !isNaN(options.colLimit) ? Math.max(0, options.colLimit) : 20;
+        const maxChars = typeof options.maxChars === 'number'
+            ? options.maxChars
+            : ((readLimitEnabled && sheetLimit > 0) ? Math.max(800, sheetLimit * 160) : Infinity);
         const ordered = [];
         if (activeSheet && activeSheet.hide !== 1) ordered.push(activeSheet);
         for (const s of allSheets) {
             if (!s || s.hide === 1 || (activeSheet && s.id === activeSheet.id)) continue;
             ordered.push(s);
         }
+        const maxSheets = (readLimitEnabled && sheetLimit > 0) ? sheetLimit : ordered.length;
 
         const describeRowStyle = (targetSheet, r, maxC) => {
             const bgs = new Map();
@@ -192,11 +200,11 @@
         const parts = [];
         let accChars = 0;
         for (const s of ordered) {
-            if (parts.length >= MAX_SHEETS) break;
+            if (parts.length >= maxSheets) break;
             const bounds = typeof s.getDataBounds === 'function' ? s.getDataBounds() : { hasData: false };
             if (!bounds.hasData) continue;
-            const maxR = Math.min(bounds.maxR, 100);
-            const maxC = Math.min(bounds.maxC, 20);
+            const maxR = (readLimitEnabled && rowLimit > 0) ? Math.min(bounds.maxR, rowLimit - 1) : bounds.maxR;
+            const maxC = (readLimitEnabled && colLimit > 0) ? Math.min(bounds.maxC, colLimit - 1) : bounds.maxC;
             const hdrRow = Math.min(detectHeaderRowIndex(s), maxR);
             const rowTags = [];
 
@@ -225,7 +233,7 @@
             if (rowTags.length === 0) continue;
             const entry = `"${s.name}" { ${rowTags.join('; ')} }`;
             const sepLen = parts.length > 0 ? 3 : 0;
-            if (parts.length > 0 && accChars + sepLen + entry.length > MAX_CHARS) break;
+            if (parts.length > 0 && Number.isFinite(maxChars) && maxChars > 0 && accChars + sepLen + entry.length > maxChars) break;
             parts.push(entry);
             accChars += sepLen + entry.length;
         }
@@ -390,8 +398,10 @@
 
         const allSheets = root.odinsheet.getSheets();
         const cfg = getRuntimeConfig();
-        const rowLimit = cfg.rowLimit;
-        const colLimit = cfg.colLimit;
+        const readLimitEnabled = cfg.readLimitEnabled !== false;
+        const rowLimit = readLimitEnabled ? cfg.rowLimit : 0;
+        const colLimit = readLimitEnabled ? cfg.colLimit : 0;
+        const sheetLimit = readLimitEnabled ? (typeof cfg.sheetLimit === 'number' && !isNaN(cfg.sheetLimit) ? Math.max(0, cfg.sheetLimit) : 4) : 0;
 
         const getLastRow = root.OSA?.apis?.getLastDataRow || root.getLastDataRow;
         const getLastCol = root.OSA?.apis?.getLastDataCol || root.getLastDataCol;
@@ -453,7 +463,8 @@
             const sizeTag = sb.hasData ? ` (${sb.maxR + 1}x${sb.maxC + 1})` : ' (empty)';
             const hdrRow = detectHeaderRowIndex(s);
             const hdrs = [];
-            const maxHdrCols = Math.min(12, Math.max(0, s.colCount || 0));
+            const popCols = sb.hasData ? (sb.maxC + 1) : 0;
+            const maxHdrCols = readLimitEnabled ? Math.min(16, popCols) : popCols;
             for (let c = 0; c < maxHdrCols; c++) {
                 const hv = getPlainCellText(readCell(s, hdrRow, c)).trim();
                 if (hv) hdrs.push(`${colIdxToLetter(c)}:${hv}`);
@@ -471,7 +482,12 @@
             `[ALL SHEETS]: ${sheetSummaries.join('; ')}`
         ];
 
-        const styleProfile = extractStyleProfile(allSheets, sheet);
+        const styleProfile = extractStyleProfile(allSheets, sheet, {
+            readLimitEnabled,
+            sheetLimit,
+            rowLimit,
+            colLimit
+        });
         if (styleProfile) {
             lines.push(styleProfile);
         }
@@ -504,13 +520,20 @@
             lines.push(`[ACTIVE CHARTS]: ${chartSummaries.join(', ')}`);
         }
 
+        const metaLimit = readLimitEnabled ? 16 : Infinity;
+
         const filterRulesCount = Array.isArray(sheet.filterRules) ? sheet.filterRules.length : 0;
         const hiddenRowsCount = sheet.hiddenRows instanceof Set ? sheet.hiddenRows.size : (Array.isArray(sheet.hiddenRows) ? sheet.hiddenRows.length : 0);
         if (filterRulesCount > 0 || hiddenRowsCount > 0) {
-            const ruleParts = (sheet.filterRules || []).slice(0, 6).map(rule => {
+            const allFilterRules = sheet.filterRules || [];
+            const shownFilterRules = Number.isFinite(metaLimit) ? allFilterRules.slice(0, metaLimit) : allFilterRules;
+            const ruleParts = shownFilterRules.map(rule => {
                 const colTag = Number.isInteger(rule?.col) ? colIdxToLetter(rule.col) : String(rule?.col ?? '?');
                 return `${colTag} ${rule?.op || '=='} ${JSON.stringify(rule?.val ?? '')}`;
             });
+            if (allFilterRules.length > shownFilterRules.length) {
+                ruleParts.push(`+${allFilterRules.length - shownFilterRules.length} more`);
+            }
             const modeTag = sheet.filterMatchMode === 'or' ? 'OR' : 'AND';
             const actionPrefix = sheet.filterMode === 'hide' ? 'HIDE ' : '';
             const rulesText = ruleParts.length > 0 ? ` rules(${actionPrefix}${modeTag})=[${ruleParts.join('; ')}]` : '';
@@ -518,14 +541,21 @@
         }
 
         if (sheet.config?.merge && Object.keys(sheet.config.merge).length > 0) {
-            const mergeRefs = Object.values(sheet.config.merge).slice(0, 16).map(m =>
+            const allMerges = Object.values(sheet.config.merge);
+            const shownMerges = Number.isFinite(metaLimit) ? allMerges.slice(0, metaLimit) : allMerges;
+            const mergeRefs = shownMerges.map(m =>
                 `${colIdxToLetter(m.c)}${m.r + 1}:${colIdxToLetter(m.c + (m.cs || 1) - 1)}${m.r + (m.rs || 1)}`
             );
+            if (allMerges.length > shownMerges.length) {
+                mergeRefs.push(`+${allMerges.length - shownMerges.length} more`);
+            }
             lines.push(`[MERGED CELLS]: ${mergeRefs.join(', ')}`);
         }
 
         if (Array.isArray(sheet.conditionFormat) && sheet.conditionFormat.length > 0) {
-            const cfSummaries = sheet.conditionFormat.slice(0, 8).map(rule => {
+            const allCF = sheet.conditionFormat;
+            const shownCF = Number.isFinite(metaLimit) ? allCF.slice(0, metaLimit) : allCF;
+            const cfSummaries = shownCF.map(rule => {
                 const rngs = (Array.isArray(rule.cellrange) ? rule.cellrange : [rule.cellrange]).filter(Boolean).map(rg =>
                     typeof rg === 'string'
                         ? rg
@@ -535,18 +565,32 @@
                 const valTag = rule.conditionValue !== undefined && rule.conditionValue !== null ? ` ${JSON.stringify(rule.conditionValue)}` : '';
                 return `${rngs.join(',')} (${condTag}${valTag})`;
             });
+            if (allCF.length > shownCF.length) {
+                cfSummaries.push(`+${allCF.length - shownCF.length} more`);
+            }
             lines.push(`[CONDITIONAL FORMATS]: ${cfSummaries.join('; ')}`);
         }
 
         const noteSummaries = [];
-        for (let r = rStart; r <= rEnd && noteSummaries.length < 8; r++) {
-            for (let c = cStart; c <= cEnd && noteSummaries.length < 8; c++) {
+        let overflowNotes = 0;
+        const noteCharLimit = readLimitEnabled ? 60 : Infinity;
+        for (let r = rStart; r <= rEnd; r++) {
+            for (let c = cStart; c <= cEnd; c++) {
                 const cell = readCell(sheet, r, c);
                 const noteText = typeof cell?.ps === 'string' ? cell.ps : cell?.ps?.value;
                 if (noteText && String(noteText).trim()) {
-                    noteSummaries.push(`${colIdxToLetter(c)}${r + 1}=${JSON.stringify(String(noteText).trim().slice(0, 60))}`);
+                    if (noteSummaries.length < metaLimit) {
+                        const trimmed = String(noteText).trim();
+                        const shown = Number.isFinite(noteCharLimit) ? trimmed.slice(0, noteCharLimit) : trimmed;
+                        noteSummaries.push(`${colIdxToLetter(c)}${r + 1}=${JSON.stringify(shown)}`);
+                    } else {
+                        overflowNotes++;
+                    }
                 }
             }
+        }
+        if (overflowNotes > 0) {
+            noteSummaries.push(`+${overflowNotes} more`);
         }
         if (noteSummaries.length > 0) {
             lines.push(`[CELL NOTES]: ${noteSummaries.join('; ')}`);
@@ -590,14 +634,20 @@
         lines.push(`[MATRIX SLICE (R${rStart + 1}:R${rEnd + 1}, ${colIdxToLetter(cStart)}:${colIdxToLetter(cEnd)})]:`);
         appendMatrixRows(sheet, rStart, rEnd, cStart, cEnd);
 
-        const maxSecRows = rowLimit > 0 ? Math.min(20, Math.max(6, Math.floor(rowLimit / Math.max(1, allSheets.length)))) : 40;
-        const maxSecCols = colLimit > 0 ? Math.min(colLimit, 12) : 20;
-        for (const other of allSheets) {
-            if (!other || other.id === sheet.id || other.hide === 1) continue;
+        const otherPopulatedSheets = allSheets.filter(other => {
+            if (!other || other.id === sheet.id || other.hide === 1) return false;
             const ob = typeof other.getDataBounds === 'function' ? other.getDataBounds() : { hasData: false };
-            if (!ob.hasData) continue;
-            const srEnd = Math.min(ob.maxR, maxSecRows - 1);
-            const scEnd = Math.min(ob.maxC, Math.max(0, maxSecCols - 1));
+            return Boolean(ob.hasData);
+        });
+        const maxOtherSheets = sheetLimit > 0 ? Math.max(0, sheetLimit - 1) : otherPopulatedSheets.length;
+        const sheetsToRead = otherPopulatedSheets.slice(0, maxOtherSheets);
+        const totalReadSheets = 1 + sheetsToRead.length;
+        const maxSecRows = rowLimit > 0 ? Math.min(20, Math.max(6, Math.floor(rowLimit / Math.max(1, totalReadSheets)))) : 0;
+        const maxSecCols = colLimit > 0 ? Math.min(colLimit, 12) : 0;
+        for (const other of sheetsToRead) {
+            const ob = typeof other.getDataBounds === 'function' ? other.getDataBounds() : { hasData: false };
+            const srEnd = maxSecRows > 0 ? Math.min(ob.maxR, maxSecRows - 1) : ob.maxR;
+            const scEnd = maxSecCols > 0 ? Math.min(ob.maxC, Math.max(0, maxSecCols - 1)) : ob.maxC;
             const truncSuffix = (srEnd < ob.maxR || scEnd < ob.maxC) ? ` (truncated from ${ob.maxR + 1}x${ob.maxC + 1})` : '';
             const secHdrRow = detectHeaderRowIndex(other);
             const secHdrCols = [];
@@ -609,6 +659,10 @@
             lines.push(`\n[SHEET "${other.name}" SLICE (R1:R${srEnd + 1}, A:${colIdxToLetter(scEnd)})${truncSuffix}]:`);
             lines.push(`[COLUMNS (R${secHdrRow + 1}, Letter(0-Idx)=Header)]: ${secHdrCols.join(' | ')}`);
             appendMatrixRows(other, 0, srEnd, 0, scEnd);
+        }
+        if (otherPopulatedSheets.length > sheetsToRead.length) {
+            const skippedNames = otherPopulatedSheets.slice(sheetsToRead.length).map(s => `"${s.name}"`).join(', ');
+            lines.push(`\n[SHEETS TRUNCATED]: Showing ${totalReadSheets}/${1 + otherPopulatedSheets.length} populated sheets (skipped: ${skippedNames}). Increase Read Range or toggle it off to include all sheets.`);
         }
 
         return {
