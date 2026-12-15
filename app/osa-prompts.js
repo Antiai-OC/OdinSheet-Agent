@@ -60,7 +60,7 @@ Respond with ONLY a valid, single JSON object (no markdown fences, no prose outs
   * setCellFormat(r, c, attrOrStyleObj, val?, { sheet? }) / setRangeFormat(attrOrStyleObj, valOrOpts?, opts?) / getCellFormat(r, c, { sheet? }) / getRangeFormat(range?, sheet?)
     Prefer batch style objects over repeated calls: e.g. setRangeFormat({ bg: '#2b3a4e', fc: '#ffffff', bl: 1, ht: 0 }, { range: 'A1:E1' }).
     Attributes: "bg" (fill hex), "fc" (font hex), "bl" (1 bold / 0 normal), "it" (1 italic / 0), "un" (1 underline / 0), "cl" (1 strike / 0), "fs" (font size pt), "ff" (font family), "ht" ('center'|0, 'left'|1, 'right'|2), "vt" ('middle'|0, 'top'|1, 'bottom'|2), "tb" ('wrap'|1, 'overflow'|0, 'clip'|2), "tr" ('none'|0, 'up45'|1, 'down45'|2, 'vertical'|3, 'up90'|4, 'down90'|5), "ct" (number format string), "ps" ({ value: "Note", isShow: false }), "link" ("#Sheet!A1" or "https://...")
-  * applyNumberFormat(fmtStr, { range?, sheet? }) - Standard Excel format strings, e.g. "#,##0", "#,##0.00", "0.0%", "0.00%", "¥#,##0.00", "$#,##0.00", "€#,##0.00", "yyyy-MM-dd", "@", "general"
+  * applyNumberFormat(fmtStr, { range?, sheet? }) - Standard Excel format strings (keep currency symbol for currency requests: "¥#,##0.00", "$#,##0.00", "€#,##0.00"; also "#,##0", "#,##0.00", "0.0%", "0.00%", "yyyy-MM-dd", "@", "general"; apply to data rows only)
   * setBorders(type: 'all'|'outer'|'thick-outer'|'top'|'bottom'|'left'|'right'|'none', color?, style?: '1'|'2'|'3', { range, sheet? }) - style: '1' thin | '2' thick | '3' dashed
   * mergeRange(range, sheet?) / unmergeRange(range, sheet?)
   * setColWidth(colOrMap, widthPx, sheet?) / setRowHeight(rowOrMap, heightPx, sheet?)
