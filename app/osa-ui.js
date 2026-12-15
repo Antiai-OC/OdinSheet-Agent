@@ -2819,7 +2819,7 @@
         }
         updateConfigSummaryPill();
         updateSelectionBadge();
-        renderModelProfiles();
+        syncActiveProfileFromInputs();
         const cfgBaseEl = document.getElementById('ai-baseurl');
         const cfgKeyEl = document.getElementById('ai-apikey');
         const cfgModelEl = document.getElementById('ai-models');
@@ -3015,9 +3015,25 @@
         bar.classList.toggle('is-open', wasOpen);
     }
 
+    function captureActiveProfile(state) {
+        const activeId = resolveActiveProfileId(state);
+        if (!activeId) return '';
+        const current = state.profiles.find(p => p.id === activeId);
+        if (!current) return '';
+        const baseEl = document.getElementById('ai-baseurl');
+        const keyEl = document.getElementById('ai-apikey');
+        const modelEl = document.getElementById('ai-models');
+        const proxyEl = document.getElementById('ai-useproxy');
+        if (baseEl) current.baseUrl = baseEl.value.trim();
+        if (keyEl) current.apiKey = keyEl.value;
+        if (modelEl && modelEl.value) current.model = modelEl.value;
+        if (proxyEl) current.useProxy = Boolean(proxyEl.checked);
+        return activeId;
+    }
+
     function activateCustomModelProfile() {
         const state = loadModelProfilesState();
-        const activeId = resolveActiveProfileId(state);
+        const activeId = captureActiveProfile(state);
         const baseEl = document.getElementById('ai-baseurl');
         const keyEl = document.getElementById('ai-apikey');
         if (activeId) {
@@ -3037,28 +3053,17 @@
 
     function syncActiveProfileFromInputs() {
         const state = loadModelProfilesState();
-        const activeId = resolveActiveProfileId(state);
-        if (!activeId) {
-            renderModelProfiles();
-            return;
+        const activeId = captureActiveProfile(state);
+        if (activeId) {
+            state.activeId = activeId;
+            persistModelProfilesState(state);
         }
-        const target = state.profiles.find(p => p.id === activeId);
-        if (!target) return;
-        const baseEl = document.getElementById('ai-baseurl');
-        const keyEl = document.getElementById('ai-apikey');
-        const modelEl = document.getElementById('ai-models');
-        const proxyEl = document.getElementById('ai-useproxy');
-        if (baseEl) target.baseUrl = baseEl.value.trim();
-        if (keyEl) target.apiKey = keyEl.value;
-        if (modelEl && modelEl.value) target.model = modelEl.value;
-        if (proxyEl) target.useProxy = Boolean(proxyEl.checked);
-        state.activeId = activeId;
-        persistModelProfilesState(state);
         renderModelProfiles();
     }
 
     function selectModelProfile(profileId) {
         const state = loadModelProfilesState();
+        captureActiveProfile(state);
         const target = state.profiles.find(p => p.id === profileId);
         if (!target) return;
         const baseEl = document.getElementById('ai-baseurl');
