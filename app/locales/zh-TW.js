@@ -58,7 +58,7 @@
         "selectionOnly": "僅選取的範圍",
         "inputPlaceholder": "輸入指令（Enter 換行，Cmd+Enter 傳送）...",
         "dangerTitle": "⚠️ 危險區域",
-        "dangerDesc": "確定要清除所有本機快取資料嗎？此動作無法復原！",
+        "dangerDesc": "確定要清除所有本機快取資料嗎？\n此動作無法復原！",
         "btnCancel": "取消",
         "btnConfirm": "確定清除",
         "promptModeLabel": "提示詞與規則",

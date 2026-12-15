@@ -58,7 +58,7 @@
         "selectionOnly": "仅选中的范围",
         "inputPlaceholder": "输入指令（回车换行，Cmd+Enter 发送）...",
         "dangerTitle": "⚠️ 危险操作",
-        "dangerDesc": "确定要清空所有本地缓存并重置工作簿吗？此操作无法撤销！",
+        "dangerDesc": "确定要清空所有本地缓存并重置工作簿吗？\n此操作无法撤销！",
         "btnCancel": "取消",
         "btnConfirm": "确定清空",
         "promptModeLabel": "提示词与附加规则",

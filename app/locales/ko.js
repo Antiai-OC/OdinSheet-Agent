@@ -58,7 +58,7 @@
         "selectionOnly": "선택한 범위만",
         "inputPlaceholder": "명령을 입력하세요 (Enter: 줄 바꿈, Cmd+Enter: 전송)...",
         "dangerTitle": "⚠️ 주의 구역",
-        "dangerDesc": "모든 로컬 캐시 데이터를 삭제하시겠습니까? 이 작업은 실행 취소할 수 없습니다.",
+        "dangerDesc": "모든 로컬 캐시 데이터를 삭제하시겠습니까?\n이 작업은 실행 취소할 수 없습니다.",
         "btnCancel": "취소",
         "btnConfirm": "삭제 확인",
         "promptModeLabel": "프롬프트 및 규칙",

@@ -99,7 +99,7 @@
             btnFetch: "Fetch", tokenLimit: "AI Scope:", tokenLimitTitle: "Toggle off (or set 0/blank) for unlimited reading across all populated rows, cols, and sheets. Keep on for large workbooks or small local models.", rowLabel: "Rows", colLabel: "Cols", sheetLabel: "Sheets", chatMemory: "Chat Memory:",
             btnClearLogs: "Clear Logs", btnExportMd: "Export MD", tabOperation: "Operation", tabChat: "Chat", tabGuide: "Guide", tabGithub: "OSA",
             selectionOnly: "Selected Range Only", inputPlaceholder: "Enter command (Enter for new line, Cmd+Enter to send)...",
-            dangerTitle: "⚠️ Danger Zone", dangerDesc: "Are you sure you want to clear all local cache data? This action cannot be undone!", btnCancel: "Cancel", btnConfirm: "Confirm Clear",
+            dangerTitle: "⚠️ Danger Zone", dangerDesc: "Are you sure you want to clear all local cache data?\nThis action cannot be undone!", btnCancel: "Cancel", btnConfirm: "Confirm Clear",
             promptModeLabel: "Prompt & Rules", promptStandard: "Standard", promptCustom: "Append Rules",
             customPromptPlaceholder: "Enter custom business domain rules here (appended to system prompt, saved automatically)...",
             noChatHistory: "No chat history to export!", importFail: "Failed to recognize file or workbook is empty!", missingConfig: "Please configure API Base URL, API Key and select a valid model first!",
