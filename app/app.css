@@ -1094,10 +1094,27 @@ body.agent-maximized { overflow: hidden !important; }
 }
 
 .sidebar-footer {
+    position: relative;
     padding: 10px 16px 14px;
     border-top: 1px solid var(--border-color);
     background-color: var(--panel-bg);
     flex-shrink: 0;
+}
+
+.sidebar-colophon {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 2px;
+    text-align: center;
+    font-size: 9px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary);
+    opacity: 0.45;
+    user-select: none;
+    pointer-events: none;
+    white-space: nowrap;
 }
 
 /* Low-specificity (:where) scoped defaults inside sidebar & panels */
